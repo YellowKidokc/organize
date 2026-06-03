@@ -57,6 +57,7 @@ docs = [
 
 [project.scripts]
 organize = "organize.cli:cli"
+organize-gui = "organize.gui:main"
 
 [dependency-groups]
 dev = [
