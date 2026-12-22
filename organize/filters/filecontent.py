@@ -1,8 +1,9 @@
 import re
 import subprocess
+from collections.abc import Callable
 from functools import lru_cache
 from pathlib import Path
-from typing import Callable, ClassVar, Dict, Union
+from typing import ClassVar
 
 from pydantic.config import ConfigDict
 from pydantic.dataclasses import dataclass
@@ -48,13 +49,16 @@ def _pdftotext_available() -> bool:
 
 
 def _extract_with_pdftotext(path: Path, keep_layout: bool) -> str:
+    # Ask pdftotext for UTF-8 and decode it as such, instead of relying on the
+    # locale encoding (which is not UTF-8 on many Windows systems, see #492).
+    args = ["-enc", "UTF-8"]
     if keep_layout:
-        args = ["-layout", str(path), "-"]
-    else:
-        args = [str(path), "-"]
+        args.append("-layout")
+    args.extend([str(path), "-"])
     result = subprocess.check_output(
         ("pdftotext", *args),
-        text=True,
+        encoding="utf-8",
+        errors="replace",
         stderr=subprocess.DEVNULL,
     )
     return clean(result)
@@ -79,7 +83,7 @@ def extract_docx(path: Path) -> str:
     return clean(result)
 
 
-EXTRACTORS: Dict[str, Callable[[Path], str]] = {
+EXTRACTORS: dict[str, Callable[[Path], str]] = {
     ".md": extract_txt,
     ".txt": extract_txt,
     ".log": extract_txt,
@@ -131,12 +135,12 @@ class FileContent:
     def __post_init__(self):
         self._expr = re.compile(self.expr, re.MULTILINE | re.DOTALL)
 
-    def matches(self, path: Path) -> Union[re.Match, None]:
+    def matches(self, path: Path) -> re.Match | None:
         try:
             content = textract(path)
             match = self._expr.search(content)
             return match
-        except Exception:
+        except Exception:  # noqa: BLE001
             return None
 
     def pipeline(self, res: Resource, output: Output) -> bool:

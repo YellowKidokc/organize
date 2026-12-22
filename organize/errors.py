@@ -1,11 +1,11 @@
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable, Optional
 
 from pydantic import ValidationError
 
 
 class ConfigError(ValueError):
-    def __init__(self, e: ValidationError, config_path: Optional[Path] = None):
+    def __init__(self, e: ValidationError, config_path: Path | None = None):
         self.e = e
         self.config_path = config_path.resolve() if config_path else None
 
@@ -35,7 +35,7 @@ class ConfigNotFound(FileNotFoundError):
     def __init__(
         self,
         config: str,
-        search_pathes: Iterable[Path] = tuple(),
+        search_pathes: Iterable[Path] = (),
     ):
         self.config = config
         self.search_pathes = search_pathes

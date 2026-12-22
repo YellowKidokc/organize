@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import os
 import textwrap
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable, List, Optional, Union
 
 import yaml
 from pydantic import ConfigDict, ValidationError
@@ -54,12 +54,12 @@ def should_execute(rule_tags: Tags, tags: Tags, skip_tags: Tags) -> bool:
 
 @dataclass(config=ConfigDict(extra="ignore"))
 class Config:
-    rules: List[Rule]
+    rules: list[Rule]
 
-    _config_path: Optional[Path] = None
+    _config_path: Path | None = None
 
     @classmethod
-    def from_string(cls, config: str, config_path: Optional[Path] = None) -> Config:
+    def from_string(cls, config: str, config_path: Path | None = None) -> Config:
         normalized = normalize_unicode(config)
         dedented = textwrap.dedent(normalized)
         as_dict = yaml.load(dedented, Loader=yaml.SafeLoader)
@@ -82,11 +82,17 @@ class Config:
     def execute(
         self,
         simulate: bool = True,
-        output: Output = Default(),
-        tags: Tags = set(),
-        skip_tags: Tags = set(),
-        working_dir: Union[str, Path] = ".",
+        output: Output | None = None,
+        tags: Tags | None = None,
+        skip_tags: Tags | None = None,
+        working_dir: str | Path = ".",
     ) -> None:
+        if output is None:
+            output = Default()
+        if skip_tags is None:
+            skip_tags = set()
+        if tags is None:
+            tags = set()
         working_path = Path(render(str(working_dir)))
         os.chdir(working_path)
         output.start(

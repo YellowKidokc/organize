@@ -1,5 +1,3 @@
-from typing import Tuple, Type
-
 from organize.action import Action
 
 from .confirm import Confirm
@@ -16,7 +14,7 @@ from .symlink import Symlink
 from .trash import Trash
 from .write import Write
 
-ALL: Tuple[Type[Action], ...] = (
+ALL: tuple[type[Action], ...] = (
     Confirm,
     Copy,
     Delete,

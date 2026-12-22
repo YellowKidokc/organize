@@ -1,5 +1,5 @@
 import textwrap
-from typing import ClassVar, Dict, Optional
+from typing import ClassVar
 
 from pydantic.config import ConfigDict
 from pydantic.dataclasses import dataclass
@@ -35,7 +35,7 @@ class Python:
     def __post_init__(self):
         self.code = textwrap.dedent(self.code)
 
-    def __usercode__(self, print, **kwargs) -> Optional[Dict]:
+    def __usercode__(self, print, **kwargs) -> dict | None:
         raise NotImplementedError()
 
     def pipeline(self, res: Resource, output: Output, simulate: bool):
@@ -60,7 +60,7 @@ class Python:
         func = f"def __userfunc(print, {kwargs}):\n"
         func += textwrap.indent(self.code, "    ")
         func += "\n\nself.__usercode__ = __userfunc"
-        exec(func, globals().copy(), locals().copy())
+        exec(func, globals().copy(), locals().copy())  # noqa: S102
         result = self.__usercode__(print=_output_msg, **res.dict())
 
         # deep merge the resulting dict
